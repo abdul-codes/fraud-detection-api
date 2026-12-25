@@ -1,0 +1,221 @@
+{
+  "generated_at": "2026-12-25T14:30:21+00:00",
+  "model_version": "0.1.0",
+  "dataset": {
+    "name": "ULB Credit Card Fraud Detection",
+    "source": "https://storage.googleapis.com/download.tensorflow.org/data/creditcard.csv",
+    "rows": 284807,
+    "frauds": 492,
+    "fraud_rate": 0.001727,
+    "description": "284,807 European card transactions over two days. Features V1 to V28 are anonymised PCA components."
+  },
+  "split": {
+    "method": "Chronological split. The model trains on the earliest 60%, the threshold is chosen on the next 20%, and final metrics are reported on the most recent 20%.",
+    "train": {
+      "rows": 170884,
+      "frauds": 360,
+      "fraud_rate": 0.002107,
+      "time_start_seconds": 0.0,
+      "time_end_seconds": 120396.0
+    },
+    "validation": {
+      "rows": 56961,
+      "frauds": 57,
+      "fraud_rate": 0.001001,
+      "time_start_seconds": 120396.0,
+      "time_end_seconds": 145247.0
+    },
+    "test": {
+      "rows": 56962,
+      "frauds": 75,
+      "fraud_rate": 0.001317,
+      "time_start_seconds": 145248.0,
+      "time_end_seconds": 172792.0
+    }
+  },
+  "features": {
+    "model_inputs": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "log_amount",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "engineered": {
+      "log_amount": "log1p(Amount), clipped at zero",
+      "hour_sin_cos": "sin and cos of (Time modulo 86,400 seconds) to encode the within-day cycle. Raw Time is not a model input."
+    }
+  },
+  "model_comparison": {
+    "logistic_regression": {
+      "validation": {
+        "pr_auc": 0.7569503578872485,
+        "roc_auc": 0.9730262849588472,
+        "brier": 0.036345961208241594
+      }
+    },
+    "hist_gradient_boosting": {
+      "validation": {
+        "pr_auc": 0.7935963900184501,
+        "roc_auc": 0.9810986678702943,
+        "brier": 0.00041953195395535444
+      }
+    }
+  },
+  "selected_model": "hist_gradient_boosting",
+  "review_cost": 5.0,
+  "decision_threshold": 0.9347858201477741,
+  "decision_rule": "Review when risk_score >= threshold, otherwise approve.",
+  "validation_metrics": {
+    "classification": {
+      "threshold": 0.9347858201477741,
+      "true_positives": 43,
+      "false_positives": 4,
+      "false_negatives": 14,
+      "true_negatives": 56900,
+      "precision": 0.9148936170212766,
+      "recall": 0.7543859649122807,
+      "f1": 0.8269230769230769,
+      "flagged": 47,
+      "flag_rate": 0.0008251259633784519
+    },
+    "cost": {
+      "cost": 4709.860000000001,
+      "missed_fraud_amount": 4474.86,
+      "caught_fraud_amount": 7756.2300000000005,
+      "total_fraud_amount": 12231.09,
+      "reviewed": 47.0,
+      "flagged": 47.0,
+      "flag_rate": 0.0008251259633784519,
+      "review_cost": 5.0
+    },
+    "baselines": {
+      "no_model_cost": 12231.09,
+      "review_all_cost": 284805.0,
+      "total_fraud_amount": 12231.09
+    },
+    "threshold_search": {
+      "threshold": 0.9347858201477741,
+      "cost": 4709.86,
+      "false_positives": 4,
+      "true_positives": 43,
+      "missed_fraud_amount": 4474.86,
+      "review_cost": 5.0
+    }
+  },
+  "test_metrics": {
+    "ranking": {
+      "pr_auc": 0.7779154300459729,
+      "roc_auc": 0.9723360345948987,
+      "brier": 0.0005420078522031688
+    },
+    "classification": {
+      "threshold": 0.9347858201477741,
+      "true_positives": 54,
+      "false_positives": 6,
+      "false_negatives": 21,
+      "true_negatives": 56881,
+      "precision": 0.9,
+      "recall": 0.72,
+      "f1": 0.8,
+      "flagged": 60,
+      "flag_rate": 0.0010533338014816894
+    },
+    "cost": {
+      "cost": 3226.7900000000004,
+      "missed_fraud_amount": 2926.79,
+      "caught_fraud_amount": 4802.47,
+      "total_fraud_amount": 7729.26,
+      "reviewed": 60.0,
+      "flagged": 60.0,
+      "flag_rate": 0.0010533338014816894,
+      "review_cost": 5.0
+    },
+    "baselines": {
+      "no_model_cost": 7729.26,
+      "review_all_cost": 284810.0,
+      "total_fraud_amount": 7729.26
+    },
+    "cost_saved_vs_no_model": 4502.47
+  },
+  "review_cost_sensitivity_on_validation": [
+    {
+      "review_cost": 1.0,
+      "threshold": 0.002667,
+      "validation_false_positives": 398,
+      "validation_true_positives": 49,
+      "test_flagged": 661,
+      "test_flag_rate": 0.011604,
+      "test_cost": 3010.89
+    },
+    {
+      "review_cost": 2.0,
+      "threshold": 0.00987,
+      "validation_false_positives": 148,
+      "validation_true_positives": 47,
+      "test_flagged": 292,
+      "test_flag_rate": 0.005126,
+      "test_cost": 2941.89
+    },
+    {
+      "review_cost": 5.0,
+      "threshold": 0.934786,
+      "validation_false_positives": 4,
+      "validation_true_positives": 43,
+      "test_flagged": 60,
+      "test_flag_rate": 0.001053,
+      "test_cost": 3226.79
+    },
+    {
+      "review_cost": 10.0,
+      "threshold": 0.934786,
+      "validation_false_positives": 4,
+      "validation_true_positives": 43,
+      "test_flagged": 60,
+      "test_flag_rate": 0.001053,
+      "test_cost": 3526.79
+    },
+    {
+      "review_cost": 20.0,
+      "threshold": 0.934786,
+      "validation_false_positives": 4,
+      "validation_true_positives": 43,
+      "test_flagged": 60,
+      "test_flag_rate": 0.001053,
+      "test_cost": 4126.79
+    }
+  ],
+  "limitations": [
+    "V1 to V28 are anonymised PCA features, so the model cannot produce human-readable reason codes from them.",
+    "The test period contains a small number of frauds, so metrics have wide uncertainty.",
+    "Scores are model outputs ranked for review and are not calibrated probabilities.",
+    "Review cost is an assumption, not a real finance figure. Change it and rerun training to move the threshold.",
+    "This is a benchmark dataset, not a production fraud system. It has no device, merchant, velocity or chargeback features."
+  ]
+}

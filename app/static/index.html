@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Card Fraud Scoring API: score transactions before they settle</title>
+  <meta name="description" content="A live fraud-risk scoring demo. Gradient-boosted model trained on 284,807 real card transactions, with a cost-tuned review threshold.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#demo">Skip to the demo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Card Fraud Scoring home">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5 4.5 5.6v5.7c0 4.5 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.7 7.5-10.2V5.6L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.6 12.1 2.3 2.3 4.5-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Fraud <strong>Scoring</strong></span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#demo">Demo</a>
+        <a href="#how">How it works</a>
+        <a href="#evaluation">Evaluation</a>
+        <a href="/docs">API docs</a>
+        <a class="nav-gh" href="https://github.com/abdul-codes/fraud-detection-api" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Live model · ULB credit-card benchmark</p>
+          <h1>Decide which card payments need a human.</h1>
+          <p class="lede">A gradient-boosted model scores each transaction for fraud risk. A cost-tuned threshold turns that score into a review decision, so reviewers spend their time on the small set of payments that matter.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#demo">Try the live demo</a>
+            <a class="btn ghost" href="/docs">Explore the API</a>
+          </div>
+          <p class="hero-foot" id="dataset-note">Trained on 284,807 real card transactions. Scored on the most recent 20% of the two-day window.</p>
+        </div>
+
+        <aside class="hero-panel" aria-label="Held-out test performance">
+          <div class="panel-head">
+            <span class="mono-label">Held-out test set</span>
+            <span class="chip">Chronological split</span>
+          </div>
+          <dl class="stat-grid">
+            <div class="stat">
+              <dt>PR-AUC</dt>
+              <dd id="stat-pr-auc">0.778</dd>
+              <span>vs. 0.757 baseline</span>
+            </div>
+            <div class="stat">
+              <dt>Recall</dt>
+              <dd id="stat-recall">72.0%</dd>
+              <span id="stat-recall-detail">54 of 75 frauds caught</span>
+            </div>
+            <div class="stat">
+              <dt>Precision</dt>
+              <dd id="stat-precision">90.0%</dd>
+              <span id="stat-precision-detail">54 of 60 alerts are fraud</span>
+            </div>
+            <div class="stat">
+              <dt>Review rate</dt>
+              <dd id="stat-review-rate">0.11%</dd>
+              <span id="stat-review-detail">60 alerts in 56,962 payments</span>
+            </div>
+          </dl>
+          <div class="panel-foot">
+            <span>Decision threshold</span>
+            <strong id="stat-threshold">0.9348</strong>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Interactive demo</p>
+          <h2>Score a held-out transaction.</h2>
+          <p>These five cases come from the test period the model never saw during training. Pick one and see the decision.</p>
+        </div>
+
+        <div class="demo-grid">
+          <div class="panel demo-panel">
+            <div class="step-head"><span class="step-num">1</span><h3>Pick a transaction</h3></div>
+            <div id="sample-list" class="sample-list" role="group" aria-label="Sample transactions"></div>
+
+            <div class="sample-meta" id="sample-meta" aria-live="polite">
+              <div><span>Amount</span><strong id="sample-amount">Select a case</strong></div>
+              <div><span>Time in window</span><strong id="sample-time">Select a case</strong></div>
+              <div><span>Input</span><strong>28 PCA features</strong></div>
+            </div>
+
+            <button id="score-btn" class="btn primary wide" type="button">Score transaction</button>
+            <p class="form-note">Calls <code>POST /api/score</code> on the live model. No data leaves this app.</p>
+          </div>
+
+          <div class="panel result-panel" aria-live="polite">
+            <div class="step-head"><span class="step-num">2</span><h3>Review decision</h3></div>
+
+            <div id="result-idle" class="result-idle">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 7.5v5.2M12 16.2v.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <p>Select a transaction and click <strong>Score transaction</strong> to see the risk score and decision.</p>
+            </div>
+
+            <div id="result" class="result" hidden>
+              <div class="result-top">
+                <div>
+                  <span class="mono-label">Risk score</span>
+                  <div class="score-line"><span id="result-score">0.0000</span><small>/ 1.0000</small></div>
+                </div>
+                <span id="result-decision" class="decision-pill">Review</span>
+              </div>
+
+              <div class="risk-meter" id="risk-meter" style="--score: 0%; --threshold: 93.48%" role="img" aria-label="Risk score relative to decision threshold">
+                <div class="risk-track">
+                  <span class="risk-marker" id="risk-marker"></span>
+                  <span class="risk-threshold" id="risk-threshold"></span>
+                </div>
+                <div class="risk-legend">
+                  <span>0 · Approve</span>
+                  <span id="threshold-legend">Threshold 0.9348</span>
+                  <span>1 · High risk</span>
+                </div>
+              </div>
+
+              <dl class="result-facts">
+                <div><dt>Decision rule</dt><dd>Review when score ≥ threshold</dd></div>
+                <div><dt>Threshold</dt><dd id="result-threshold">0.9348</dd></div>
+                <div><dt>Actual outcome</dt><dd id="result-actual">Pending</dd></div>
+                <div><dt>Result</dt><dd id="result-outcome">Pending</dd></div>
+              </dl>
+
+              <div id="result-explain" class="result-explain"></div>
+            </div>
+
+            <div id="result-error" class="result-error" role="alert" hidden></div>
+
+            <details class="raw-details">
+              <summary>Request JSON</summary>
+              <pre id="request-json">{}</pre>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">How it works</p>
+          <h2>From raw transaction to a review queue.</h2>
+        </div>
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-num">01</span>
+            <h3>Features at the boundary</h3>
+            <p>The API accepts the transaction time, amount and 28 anonymised PCA features. It derives <code>log(1 + amount)</code> and time-of-day sine/cosine, then validates every input.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">02</span>
+            <h3>Risk ranking</h3>
+            <p>A <strong>HistGradientBoostingClassifier</strong> with balanced class weights scores each payment. On the validation window it beat a scaler + logistic-regression baseline on PR-AUC: 0.794 vs 0.757.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">03</span>
+            <h3>Cost-aware threshold</h3>
+            <p>The review cut-off is chosen on validation to minimise missed fraud amount plus a 5-unit cost per review. Payments at or above the threshold go to manual review; the rest are approved.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="evaluation" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Evaluation</p>
+          <h2>Measured on the future slice, not the training data.</h2>
+          <p>The data is split by time: the earliest 60% to train, the next 20% to choose the threshold, and the final 20% to report these numbers. Nothing is shuffled.</p>
+        </div>
+
+        <div class="eval-grid">
+          <div class="panel eval-table-panel">
+            <div class="panel-head"><span class="mono-label">Test period metrics</span><span class="chip" id="eval-rows-chip">56,962 rows · 75 frauds</span></div>
+            <table class="metrics-table">
+              <caption class="sr-only">Held-out test metrics at the chosen threshold</caption>
+              <thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
+              <tbody id="eval-body"></tbody>
+            </table>
+          </div>
+
+          <aside class="cost-card" aria-label="Cost impact">
+            <span class="mono-label">Cost scenario</span>
+            <h3>What the threshold saves</h3>
+            <p>If a missed fraud costs the transaction amount and every alert costs <strong id="cost-review-cost">5.00</strong> units to review:</p>
+            <div class="cost-rows">
+              <div><span>No model, no reviews</span><strong id="cost-no-model">7,729.26</strong></div>
+              <div><span>Model + review queue</span><strong id="cost-model">3,226.79</strong></div>
+              <div class="cost-total"><span>Cost avoided</span><strong id="cost-saved">4,502.47</strong></div>
+            </div>
+            <div class="savings-bar" aria-hidden="true"><span id="savings-fill"></span></div>
+            <p class="cost-foot"><strong id="cost-saved-pct">58%</strong> of the no-review fraud loss avoided, while reviewing only <strong id="cost-flag-rate">0.11%</strong> of payments.</p>
+            <p class="cost-caveat">Review cost is an assumption. The repo includes a sensitivity table and a retraining command to change it.</p>
+          </aside>
+        </div>
+
+        <details class="model-notes">
+          <summary>Limitations and honest caveats</summary>
+          <ul id="limitations-list">
+            <li>V1 to V28 are anonymised PCA features, so the model cannot produce human-readable reason codes.</li>
+            <li>The test period has only 75 frauds, so estimates carry real uncertainty.</li>
+            <li>Scores rank risk and are not calibrated probabilities.</li>
+            <li>This is a benchmark dataset, not a production fraud system with device, velocity or chargeback features.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Built by <strong>Abdulsalam Akinsanya</strong> · ULB Credit Card Fraud dataset</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/abdul-codes/fraud-detection-api" rel="noopener">Source on GitHub</a>
+        <a href="/docs">API docs</a>
+        <a href="https://www.linkedin.com/in/abdulsalam-akinsanya-07bb9a247/" rel="noopener">LinkedIn</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
